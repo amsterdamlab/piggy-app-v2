@@ -3,6 +3,8 @@
    Maps Supabase and network auth errors to friendly Spanish messages
    ============================================ */
 
+import { DISPOSABLE_EMAIL_ERROR_MESSAGE } from './emailValidation.js';
+
 /**
  * Translate common Supabase and network error messages to friendly, actionable Spanish.
  * @param {any} rawError
@@ -108,6 +110,15 @@ export function translateSupabaseError(rawError) {
   // 6. Email not confirmed
   if (lower.includes('email not confirmed') || lower.includes('email_not_confirmed')) {
     return 'Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada o carpeta de spam.';
+  }
+
+  // 6b. Disposable / temporary email domain blocked
+  if (
+    lower.includes('disposable_email_domain') ||
+    lower.includes('correos temporales') ||
+    lower.includes('desechables')
+  ) {
+    return DISPOSABLE_EMAIL_ERROR_MESSAGE;
   }
 
   // 7. Invalid email format

@@ -6,6 +6,7 @@
 import { renderIcon } from '../icons.js';
 import { signUp, signIn, signInWithGoogle, sendPasswordReset, updatePassword } from '../services/authService.js';
 import { translateSupabaseError } from '../services/authErrors.js';
+import { validateRegistrationEmail } from '../services/emailValidation.js';
 import { validateReferralCode, linkReferral } from '../services/referralService.js';
 import { renderLegalModal } from '../components/LegalModal.js';
 import { navigateTo } from '../router.js';
@@ -499,9 +500,9 @@ async function handleSubmit(e) {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      showFormError('Por favor ingresa un correo electrónico válido.', null, ['field-email']);
+    const emailValidation = validateRegistrationEmail(email);
+    if (!emailValidation.valid) {
+      showFormError(emailValidation.reason, null, ['field-email']);
       return;
     }
 
@@ -838,6 +839,8 @@ function showFormError(message, rawError = null, invalidFieldIds = []) {
       lower.includes('ingresa tu correo') ||
       lower.includes('correo electrónico válido') ||
       lower.includes('correo ya se encuentra registrado') ||
+      lower.includes('correos temporales') ||
+      lower.includes('desechables') ||
       lower.includes('correo inválido') ||
       lower.includes('invalid email') ||
       lower.includes('already registered')

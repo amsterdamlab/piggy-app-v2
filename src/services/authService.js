@@ -9,6 +9,7 @@ import { AppState } from '../state.js';
 import { generateMockReferralCode } from './referralService.js';
 import { expireWelcomeBonusIfDue, syncAndExpireMarketingBonuses } from './walletService.js';
 import { clearAppCache } from './pwaService.js';
+import { validateRegistrationEmail } from './emailValidation.js';
 
 // Mock session control
 let mockLoggedIn = false;
@@ -110,6 +111,12 @@ async function ensureProfileExists(client, user, fallbackMeta = {}) {
  * Terms are already accepted before calling this function.
  */
 export async function signUp({ email, password, fullName, whatsapp }, onProgress = () => {}) {
+    const emailValidation = validateRegistrationEmail(email);
+    if (!emailValidation.valid) {
+        return { user: null, error: emailValidation.reason };
+    }
+
+    const normalizedEmail = emailValidation.normalizedEmail;
     const cleanWhatsapp = (whatsapp && typeof whatsapp === 'string' && whatsapp.trim().length > 0) ? whatsapp.trim() : null;
     if (isUsingMockData()) {
         onProgress('⚙️ Modo demo detectado. Configurando usuario simulado...');
@@ -118,7 +125,7 @@ export async function signUp({ email, password, fullName, whatsapp }, onProgress
             ...MOCK_PROFILE,
             full_name: fullName,
             whatsapp: cleanWhatsapp,
-            email,
+            email: normalizedEmail,
             terms_accepted: true,
             habeas_data_accepted: true,
             referral_code: generateMockReferralCode(fullName),
@@ -126,7 +133,7 @@ export async function signUp({ email, password, fullName, whatsapp }, onProgress
             welcome_bonus_status: 'active',
         };
         AppState.set({
-            currentUser: { ...MOCK_USER, email },
+            currentUser: { ...MOCK_USER, email: normalizedEmail },
             profile: { ...mockProfile },
             isAuthenticated: true,
         });
@@ -137,7 +144,7 @@ export async function signUp({ email, password, fullName, whatsapp }, onProgress
     const client = getClient();
     try {
         const { data, error } = await client.auth.signUp({
-            email,
+            email: normalizedEmail,
             password,
             options: {
                 data: {
@@ -167,7 +174,7 @@ export async function signUp({ email, password, fullName, whatsapp }, onProgress
             const profile = {
                 id: data.user.id,
                 full_name: fullName,
-                email,
+                email: normalizedEmail,
                 whatsapp: cleanWhatsapp,
                 terms_accepted: true,
                 habeas_data_accepted: true,
