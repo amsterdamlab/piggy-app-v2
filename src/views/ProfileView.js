@@ -33,7 +33,7 @@ const COLOMBIAN_BANKS = [
     'Banco de Occidente',
     'Banco AV Villas',
     'Caja Social',
-    'Otro'
+    'Dale (Aval)'
 ];
 
 const ACCOUNT_TYPES = [
@@ -410,7 +410,7 @@ export function openDatosPersonalesSubscreen(profile) {
                     </div>
 
                     <div class="input-group">
-                        <label class="input-group__label" for="field-edit-breve-key">Llave Bre-B</label>
+                        <label class="input-group__label" for="field-edit-breve-key">Número de Cuenta</label>
                         <div class="input-wrapper">
                             <span class="input-wrapper__icon">${renderIcon('zap', '', '18')}</span>
                             <input
@@ -419,11 +419,11 @@ export function openDatosPersonalesSubscreen(profile) {
                                 id="field-edit-breve-key"
                                 name="bankBreveKey"
                                 value="${profile.bank_breve_key || ''}"
-                                placeholder="Ej: Celular, Cédula o Alías Bre-B"
+                                placeholder="Ej: 1234567890"
                                 autocomplete="off"
                             />
                         </div>
-                        <span style="font-size:0.72rem; color:#94a3b8; margin-top:4px; display:block;">Tu llave Bre-B se utiliza para tus retiros y transferencias inmediatas.</span>
+                        <span style="font-size:0.72rem; color:#94a3b8; margin-top:4px; display:block;">El número de cédula y cuenta bancaria debe ser la misma persona que firmó el contrato del activo porcino para que podamos hacer la transferencia interbancaria.</span>
                     </div>
                 </div>
 
