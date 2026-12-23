@@ -6,12 +6,15 @@
    ============================================ */
 
 import { shouldShowOnboardingTour, markOnboardingTourAsCompleted } from '../../services/onboardingTourService.js';
+import { AppState } from '../../state.js';
 
 let _currentStepIndex = 0;
 let _tourOverlayEl = null;
 let _clickCatcherEl = null;
 let _currentHighlightedEl = null;
 let _savedElementStyles = null;
+let _pendingModalUnsubscribe = null;
+let _pendingTourTimeoutId = null;
 
 const TOUR_STEPS = [
     {
@@ -57,6 +60,71 @@ const TOUR_STEPS = [
 ];
 
 /**
+ * Returns true if a higher-priority onboarding modal (WhatsApp or Legal)
+ * is currently active in state or mounted in the DOM.
+ */
+function hasBlockingOnboardingModal() {
+    const state = AppState.getState();
+    return Boolean(
+        state.showWhatsAppModal ||
+        state.showLegalModal ||
+        document.getElementById('whatsapp-onboarding-modal') ||
+        document.getElementById('legal-modal')
+    );
+}
+
+/**
+ * Returns true if the user is authenticated and currently viewing Granja.
+ */
+function isOnGranjaView() {
+    if (!AppState.get('isAuthenticated')) return false;
+    const currentHash = (window.location.hash.slice(2).split('?')[0].split('/')[0] || 'granja').toLowerCase();
+    return currentHash === 'granja' || currentHash === '';
+}
+
+/**
+ * Cancels any pending tour timeout or modal subscription to avoid duplicate launches.
+ */
+function cancelPendingTourLaunch() {
+    if (_pendingTourTimeoutId) {
+        clearTimeout(_pendingTourTimeoutId);
+        _pendingTourTimeoutId = null;
+    }
+    if (_pendingModalUnsubscribe) {
+        _pendingModalUnsubscribe();
+        _pendingModalUnsubscribe = null;
+    }
+}
+
+/**
+ * Waits until blocking modals (WhatsApp / Legal) are closed, then launches the tour.
+ */
+function waitForBlockingModalsThenStartTour() {
+    cancelPendingTourLaunch();
+
+    _pendingModalUnsubscribe = AppState.subscribe(() => {
+        if (hasBlockingOnboardingModal()) return;
+
+        cancelPendingTourLaunch();
+
+        _pendingTourTimeoutId = setTimeout(async () => {
+            _pendingTourTimeoutId = null;
+            if (!isOnGranjaView()) return;
+            if (hasBlockingOnboardingModal()) {
+                waitForBlockingModalsThenStartTour();
+                return;
+            }
+            if (document.getElementById('piggy-onboarding-tour-root')) return;
+
+            const stillEligible = await shouldShowOnboardingTour();
+            if (!stillEligible) return;
+
+            startTour();
+        }, 350);
+    });
+}
+
+/**
  * Initialize and launch the onboarding tour if eligible or forced.
  */
 export async function startOnboardingTourIfEligible() {
@@ -65,14 +133,35 @@ export async function startOnboardingTourIfEligible() {
     // Check if user clicked "Ver Tutorial de Inicio" in Mi Perfil
     if (window._forceLaunchOnboardingTour === true) {
         window._forceLaunchOnboardingTour = false;
-        setTimeout(() => { startTour(); }, 200);
+        cancelPendingTourLaunch();
+        _pendingTourTimeoutId = setTimeout(() => {
+            _pendingTourTimeoutId = null;
+            startTour();
+        }, 200);
         return;
     }
 
     const isEligible = await shouldShowOnboardingTour();
     if (!isEligible) return;
 
-    setTimeout(() => {
+    // Defer the tour if WhatsApp or Legal onboarding modal is currently open
+    if (hasBlockingOnboardingModal()) {
+        waitForBlockingModalsThenStartTour();
+        return;
+    }
+
+    cancelPendingTourLaunch();
+    _pendingTourTimeoutId = setTimeout(() => {
+        _pendingTourTimeoutId = null;
+        if (!isOnGranjaView()) return;
+
+        // Re-check in case a blocking modal opened during the initial delay
+        if (hasBlockingOnboardingModal()) {
+            waitForBlockingModalsThenStartTour();
+            return;
+        }
+        if (document.getElementById('piggy-onboarding-tour-root')) return;
+
         startTour();
     }, 500);
 }
@@ -89,6 +178,7 @@ export function forceStartTour() {
  * Start the step-by-step tour.
  */
 export function startTour() {
+    cancelPendingTourLaunch();
     _currentStepIndex = 0;
     clearPreviousHighlight();
     removeExistingOverlay();
