@@ -1,7 +1,7 @@
 import { formatCOP } from '../../services/mockData.js';
 import { AppState } from '../../state.js';
-import { openWompiWidget, getWompiEnvironment } from '../../services/wompiService.js';
-import { rechargeWallet, requestBreBRecharge, requestQRRecharge } from '../../services/walletService.js';
+import { openWompiWidget, getWompiEnvironment, waitForWompiWebhookCredit } from '../../services/wompiService.js';
+import { requestBreBRecharge, requestQRRecharge } from '../../services/walletService.js';
 import { openWalletDrawer } from './WalletDrawerModal.js';
 
 /**
@@ -170,7 +170,7 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
       const customVal = parseFormattedNumber(document.getElementById('rch-custom-amount')?.value);
       if (customVal > 0) selectedAmount = customVal;
       if (!selectedAmount || selectedAmount < 10000) {
-        alert('El monto mínimo de recarga en Piggy es de $10.000 COP.');
+        alert('El monto mínimo de recarga en Piggy es de $10.000.');
         return;
       }
       renderStep2();
@@ -342,11 +342,28 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
         }
 
         if (res.success) {
-          const rechargeRes = await rechargeWallet(selectedAmount, 'wompi_widget', 'simulated_approved', mockState, res.reference);
-          if (onUpdated && rechargeRes.newBalance !== undefined) {
-            onUpdated(rechargeRes.newBalance);
+          renderStep4Processing(wompiTotal);
+          const webhookRes = await waitForWompiWebhookCredit(res.reference, profile?.id);
+          if (webhookRes.confirmed) {
+            if (onUpdated && webhookRes.newBalance !== undefined) {
+              onUpdated(webhookRes.newBalance);
+            }
+            renderStep5Result({
+              success: true,
+              transactionId: res.transactionId,
+              newBalance: webhookRes.newBalance,
+              amountCredited: webhookRes.amountCredited || selectedAmount,
+              totalPaid: wompiTotal
+            });
+          } else {
+            renderStep5Result({
+              success: true,
+              pendingConfirmation: true,
+              transactionId: res.transactionId,
+              amountCredited: selectedAmount,
+              totalPaid: wompiTotal
+            });
           }
-          renderStep5Result({ ...rechargeRes, amountCredited: selectedAmount, totalPaid: wompiTotal });
         } else {
           renderStep5Result({ success: false, reason: res.reason || 'El pago no fue aprobado por Wompi.' });
         }
@@ -522,7 +539,7 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
 
         const msg = `🐷 *PIGGY APP — Comprobante de Recarga Bre-B*\n\n` +
           `👤 *Usuario:* ${userName}\n` +
-          `💵 *Monto:* ${formatCOP(selectedAmount)} COP\n` +
+          `💵 *Monto:* ${formatCOP(selectedAmount)}\n` +
           `🔑 *Llave:* ${OFFICIAL_BRE_B_KEY}\n` +
           `🎫 *Referencia:* #${breBRef}\n` +
           `📅 *Fecha:* ${new Date().toLocaleDateString('es-CO')}\n\n` +
@@ -682,7 +699,7 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
 
         const msg = `🐷 *PIGGY APP — Comprobante de Recarga con Código QR*\n\n` +
           `👤 *Usuario:* ${userName}\n` +
-          `💵 *Monto:* ${formatCOP(selectedAmount)} COP\n` +
+          `💵 *Monto:* ${formatCOP(selectedAmount)}\n` +
           `🎫 *Referencia:* #${qrRef}\n` +
           `📅 *Fecha:* ${new Date().toLocaleDateString('es-CO')}\n\n` +
           `Hola, acabo de realizar el pago mediante el Código QR. Adjunto mi comprobante para que acrediten mi saldo en la Cuenta Agro.`;
@@ -714,10 +731,10 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
           <div style="width:74px; height:74px; margin:0 auto 24px;">
             <div style="width:74px; height:74px; border:4px solid #ede9fe; border-top-color:#6C14D0; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
           </div>
-          <h3 style="margin:0 0 8px; font-size:1.25rem; font-weight:800; color:#0f172a;">Iniciando pago en línea...</h3>
+          <h3 style="margin:0 0 8px; font-size:1.25rem; font-weight:800; color:#0f172a;">Estamos confirmando tu pago...</h3>
           <p style="margin:0; font-size:0.88rem; color:#64748b; line-height:1.5; max-width:320px;">
-            Conectando con la pasarela de Wompi para tu pago de <strong style="color:#6C14D0;">${formatCOP(wompiTotalAmount)}</strong>.<br><br>
-            Abono a tu Wallet: <strong style="color:#059669;">${formatCOP(selectedAmount)}</strong>.
+            Verificando tu operación con Wompi por <strong style="color:#6C14D0;">${formatCOP(wompiTotalAmount)}</strong>.<br><br>
+            Abono a tu Cuenta Agro: <strong style="color:#059669;">${formatCOP(selectedAmount)}</strong>.
           </p>
         </div>
         <div style="padding:16px 20px; text-align:center; border-top:1px solid #f1f5f9; flex-shrink:0;">
@@ -826,17 +843,18 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
      STEP 5 — Wompi Result (success or failure)
   ───────────────────────────────────────── */
   const renderStep5Result = (result) => {
-    const isApproved = result.success;
+    const isPendingConfirm = Boolean(result.pendingConfirmation);
+    const isApproved = Boolean(result.success);
     const refId = (result.transactionId || Date.now().toString()).slice(-10).toUpperCase();
     const now = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
     subscreen.innerHTML = `
         <!-- Wompi Result Header -->
-        <div style="background:${isApproved ? 'linear-gradient(135deg,#16a34a,#15803d)' : 'linear-gradient(135deg,#dc2626,#b91c1c)'}; padding:28px 24px; text-align:center; color:white; flex-shrink:0;">
+        <div style="background:${isApproved ? (isPendingConfirm ? 'linear-gradient(135deg,#0284c7,#0369a1)' : 'linear-gradient(135deg,#16a34a,#15803d)') : 'linear-gradient(135deg,#dc2626,#b91c1c)'}; padding:28px 24px; text-align:center; color:white; flex-shrink:0;">
           <div style="margin-bottom:12px;">
             <div style="width:58px; height:58px; background:white; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,0.12);">
               ${isApproved ? `
-                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="${isPendingConfirm ? '#0284c7' : '#16a34a'}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               ` : `
                 <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               `}
@@ -848,8 +866,8 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
               <span>wompi</span>
             </div>
           </div>
-          <h3 style="margin:0 0 4px; font-size:1.35rem; font-weight:900;">${isApproved ? '¡Pago Aprobado!' : 'Pago Rechazado'}</h3>
-          <p style="margin:0; font-size:0.85rem; opacity:0.9;">${isApproved ? 'Tu recarga fue procesada exitosamente' : 'Tu pago no pudo ser procesado'}</p>
+          <h3 style="margin:0 0 4px; font-size:1.35rem; font-weight:900;">${isPendingConfirm ? 'Estamos confirmando tu pago' : (isApproved ? '¡Pago Aprobado!' : 'Pago Rechazado')}</h3>
+          <p style="margin:0; font-size:0.85rem; opacity:0.9;">${isPendingConfirm ? 'Tu pago fue recibido y se acreditará en unos momentos' : (isApproved ? 'Tu recarga fue procesada exitosamente' : 'Tu pago no pudo ser procesado')}</p>
         </div>
 
         <!-- Scrollable Receipt Body -->
@@ -875,7 +893,7 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
               <span style="font-size:0.85rem; color:#64748b; font-weight:600;">Estado</span>
-              <span style="font-size:0.78rem; font-weight:800; background:${isApproved ? '#dcfce7' : '#fee2e2'}; color:${isApproved ? '#16a34a' : '#dc2626'}; padding:4px 10px; border-radius:8px;">${isApproved ? 'APROBADO' : 'RECHAZADO'}</span>
+              <span style="font-size:0.78rem; font-weight:800; background:${isPendingConfirm ? '#e0f2fe' : (isApproved ? '#dcfce7' : '#fee2e2')}; color:${isPendingConfirm ? '#0369a1' : (isApproved ? '#16a34a' : '#dc2626')}; padding:4px 10px; border-radius:8px;">${isPendingConfirm ? 'CONFIRMANDO' : (isApproved ? 'APROBADO' : 'RECHAZADO')}</span>
             </div>
             <div style="display:flex; justify-content:space-between;">
               <span style="font-size:0.85rem; color:#64748b; font-weight:600;">Fecha</span>
@@ -899,9 +917,9 @@ export function openWalletRechargeSubscreen(mountContainer, liveStats = null, on
             ` : ''}
           </div>
           ` : `
-          <div style="background:#f0fdf4; border:1px solid #a7f3d0; border-radius:14px; padding:14px 16px; margin-bottom:20px; font-size:0.82rem; color:#065f46; font-weight:600; display:flex; align-items:center; gap:10px;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Tu saldo en Cuenta Agro ha sido acreditado exitosamente.</span>
+          <div style="background:${isPendingConfirm ? '#f0f9ff' : '#f0fdf4'}; border:1px solid ${isPendingConfirm ? '#bae6fd' : '#a7f3d0'}; border-radius:14px; padding:14px 16px; margin-bottom:20px; font-size:0.82rem; color:${isPendingConfirm ? '#0c4a6e' : '#065f46'}; font-weight:600; display:flex; align-items:center; gap:10px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${isPendingConfirm ? '#0284c7' : '#16a34a'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>${isPendingConfirm ? 'Estamos confirmando tu pago. Tu saldo se actualizará automáticamente en unos momentos.' : 'Tu saldo en Cuenta Agro ha sido acreditado exitosamente.'}</span>
           </div>
           `}
 
