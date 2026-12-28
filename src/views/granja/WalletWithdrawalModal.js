@@ -201,7 +201,7 @@ export function openWalletWithdrawalSubscreen(mountContainer, availableAmount, o
                 <span style="font-size:0.98rem; font-weight:850; color:#0f172a;">${userBank || 'Banco Registrado'}</span>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem; color:#334155;">
-                <span style="color:#64748b; font-weight:600;">Llave Bre-B:</span>
+                <span style="color:#64748b; font-weight:600;">Número de Cuenta:</span>
                 <code style="background:#e2e8f0; padding:2px 8px; border-radius:4px; font-weight:700; color:#0f172a;">${userBreveKey || 'No registrada'}</code>
               </div>
               ${userCedula ? `
@@ -279,7 +279,7 @@ export function openWalletWithdrawalSubscreen(mountContainer, availableAmount, o
             <circle cx="12" cy="12" r="10"></circle>
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
-          <div><strong>Tiempos de abono:</strong> Tu solicitud será revisada y abonada a tu cuenta en un plazo habitual de 1 a 5 días hábiles.</div>
+          <div><strong>Tiempos de abono:</strong> Tu solicitud será revisada y abonada a tu cuenta en un plazo habitual de 1 a 3 días hábiles.</div>
         </div>
       </div>
 
