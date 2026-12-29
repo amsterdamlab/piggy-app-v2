@@ -218,7 +218,7 @@ export function openWalletWithdrawalSubscreen(mountContainer, availableAmount, o
             </div>
           ` : `
             <div style="text-align:center; padding:6px 0 2px 0;">
-              <p style="font-size:0.85rem; color:#64748b; margin:0 0 10px 0;">Aún no tienes un banco y Llave Bre-B registrados en tu perfil.</p>
+              <p style="font-size:0.85rem; color:#64748b; margin:0 0 10px 0;">Aún no tienes un banco y número de cuenta registrados en tu perfil.</p>
               <button id="btn-goto-profile-setup" style="
                 background: none; color: #be1260; border: none;
                 padding: 0; font-weight: 700; font-size: 0.84rem;
@@ -446,7 +446,7 @@ export function openWalletWithdrawalSubscreen(mountContainer, availableAmount, o
         return;
       }
       if (!userBank || !userBreveKey) {
-        errDiv.textContent = 'Por favor registra tu banco y Llave Bre-B en Mi Perfil para continuar.';
+        errDiv.textContent = 'Por favor registra tu banco y número de cuenta en Mi Perfil para continuar.';
         errDiv.style.display = 'block';
         return;
       }
@@ -463,7 +463,7 @@ export function openWalletWithdrawalSubscreen(mountContainer, availableAmount, o
           bankName: userBank || 'Banco Registrado',
           accountType: userAccountType,
           breveKey: userBreveKey,
-          notes: `Retiro bancario solicitado por ${userFullName} (${userAccountType}: ${userBank} - Bre-B: ${userBreveKey})`
+          notes: `Retiro bancario solicitado por ${userFullName} (${userAccountType}: ${userBank} - Cuenta: ${userBreveKey})`
         });
 
         if (!res || !res.success) {
