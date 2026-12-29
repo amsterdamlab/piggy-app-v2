@@ -288,7 +288,14 @@
     padding-top: max(env(safe-area-inset-top, 0px), 44px);
 }
 
-.ios-pwa-standalone #wallet-drawer-inner {
+#completed-piggies-inner {
+    padding-top: constant(safe-area-inset-top);
+    padding-top: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+}
+
+.ios-pwa-standalone #wallet-drawer-inner,
+.ios-pwa-standalone #completed-piggies-inner {
     padding-top: max(env(safe-area-inset-top, 0px), 44px) !important;
 }
 

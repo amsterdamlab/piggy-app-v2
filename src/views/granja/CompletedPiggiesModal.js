@@ -34,7 +34,7 @@ export function showCompletedPiggiesModal(completedPiggies, baseROI) {
   modal.style.padding = '0';
 
   modal.innerHTML = `
-    <div class="animate-scale-in" style="width: 100%; max-width: 620px; height: 100dvh; max-height: 100dvh; display: flex; flex-direction: column; background: var(--color-bg, #FDF2F5); overflow: hidden; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
+    <div id="completed-piggies-inner" class="animate-scale-in" style="width: 100%; max-width: 620px; height: 100dvh; max-height: 100dvh; display: flex; flex-direction: column; background: var(--color-bg, #FDF2F5); overflow: hidden; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
       <!-- Header matching design screenshot -->
       <div style="padding: 24px 24px 0 24px; background: var(--color-bg, #FDF2F5); flex-shrink: 0;">
          <button id="btn-back-completed" style="background: none; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 6px; color: #64748b; font-size: 0.9rem; font-weight: 600; font-family: inherit; margin-bottom: 18px; transition: color 0.2s;" onmouseover="this.style.color='var(--color-primary, #E91E63)'" onmouseout="this.style.color='#64748b'">
@@ -46,7 +46,7 @@ export function showCompletedPiggiesModal(completedPiggies, baseROI) {
       </div>
 
       <!-- Content (Scrollable List of Cards) -->
-      <div style="flex: 1; overflow-y: auto; padding: 20px 20px 24px 20px; -webkit-overflow-scrolling: touch;">
+      <div style="flex: 1; overflow-y: auto; padding: 20px 20px calc(24px + env(safe-area-inset-bottom, 0px)) 20px; -webkit-overflow-scrolling: touch;">
          ${(completedPiggies || []).length === 0 ? `
            <div style="text-align: center; padding: 60px 20px; background: white; border-radius: 18px; border: 1px solid #e2e8f0; color: #64748b; font-size: 0.95rem; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
              <span style="font-size: 40px; display: block; margin-bottom: 12px;">🐷</span>
