@@ -954,21 +954,24 @@ export async function createWalletRequest(requestType, amount, bankName = null) 
 /* ─── WhatsApp Notification ─── */
 
 /** Build and open a WhatsApp message to notify admin about a wallet request. */
-export function notifyAdminViaWhatsApp(requestType, amount, userName, userWhatsApp, bankName, requestId, userBreveKey = null) {
+export function notifyAdminViaWhatsApp(requestType, amount, userName, userWhatsApp, bankName, requestId, userBreveKey = null, userCedula = null) {
     const typeLabel = requestType === 'withdrawal' ? '💰 RETIRO' : '🥩 CONSUMO';
     const shortId = requestId ? String(requestId).slice(-8).toUpperCase() : 'N/A';
+    const profile = AppState.get('profile') || {};
+    const resolvedCedula = userCedula || profile.cedula || profile.document_id || '';
     let message = `🐷 *PIGGY APP — Solicitud de ${typeLabel}*\n\n` +
         `👤 *Usuario:* ${userName}\n` +
+        `🪪 *Cédula:* ${resolvedCedula || 'No registrada'}\n` +
         `📱 *WhatsApp:* ${userWhatsApp || 'No registrado'}\n` +
         `💵 *Monto:* ${formatCOP(amount)}\n`;
 
     if (requestType === 'withdrawal' && bankName) {
         message += `🏦 *Banco:* ${bankName}\n`;
-        if (userBreveKey) message += `⚡ *Llave Bre-B:* ${userBreveKey}\n`;
+        if (userBreveKey) message += `💳 *Número de Cuenta:* ${userBreveKey}\n`;
     }
     message += `🎫 *ID Solicitud:* #${shortId}\n` +
         `📅 *Fecha:* ${new Date().toLocaleDateString('es-CO')}\n\n` +
-        (requestType === 'withdrawal' ? '⚡ Acción requerida: Transferir fondos vía Bre-B al usuario y debitar saldo en la BD.' : '⚡ Acción requerida: Coordinar entrega de productos y debitar saldo en la BD.');
+        (requestType === 'withdrawal' ? '⚡ Acción requerida: Transferir fondos a la cuenta bancaria del usuario y debitar saldo en la BD.' : '⚡ Acción requerida: Coordinar entrega de productos y debitar saldo en la BD.');
 
     window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(message)}`, '_blank');
 }

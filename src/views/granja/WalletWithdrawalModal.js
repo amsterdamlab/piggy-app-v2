@@ -431,6 +431,7 @@ export function openWalletWithdrawalSubscreen(mountContainer, availableAmount, o
       const userAccountType = curProfile.bank_account_type || 'Cuenta de Ahorros';
       const userFullName = curProfile.full_name || userName || 'Usuario';
       const userPhoneNum = curProfile.whatsapp || curProfile.phone_number || userPhone || '';
+      const userCedula = curProfile.cedula || curProfile.document_id || '';
       const errDiv = document.getElementById('retiro-amount-error');
       const amount = parseFormattedNumber(document.getElementById('retiro-amount')?.value);
 
@@ -491,7 +492,7 @@ export function openWalletWithdrawalSubscreen(mountContainer, availableAmount, o
 
         // 3. Notificar a WhatsApp de administración
         try {
-          notifyAdminViaWhatsApp('withdrawal', amount, userFullName, userPhoneNum, bankFullLabel, refFinal, userBreveKey);
+          notifyAdminViaWhatsApp('withdrawal', amount, userFullName, userPhoneNum, bankFullLabel, refFinal, userBreveKey, userCedula);
         } catch (waErr) {
           console.warn('Advertencia al abrir WhatsApp:', waErr);
         }
