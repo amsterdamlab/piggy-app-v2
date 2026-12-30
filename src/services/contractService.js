@@ -97,28 +97,41 @@ export function generateTransactionHash(userId = 'USR', piggyName = 'PGY') {
 }
 
 /**
+ * Plantilla vigente. Cada versión del contrato usa un nombre de archivo nuevo
+ * y las anteriores se conservan en public/contracts/ como respaldo.
+ */
+const CONTRACT_TEMPLATE_FILE = 'contrato_base_v3.pdf';
+
+/** Vercel responde index.html (200) si el archivo no existe: validar la cabecera. */
+function isPdf(buffer) {
+    return new TextDecoder().decode(buffer.slice(0, 5)) === '%PDF-';
+}
+
+/**
  * Load the base PDF bytes from the public folder.
  * @returns {Promise<ArrayBuffer>}
  */
 export async function loadBasePdfBytes() {
     const urls = [
-        '/contracts/contrato_base.pdf',
-        './contracts/contrato_base.pdf',
-        'https://raw.githubusercontent.com/amsterdamlab/piggy-app-v2/main/public/contracts/contrato_base.pdf'
+        `/contracts/${CONTRACT_TEMPLATE_FILE}`,
+        `./contracts/${CONTRACT_TEMPLATE_FILE}`,
+        `https://raw.githubusercontent.com/amsterdamlab/piggy-app-v2/main/public/contracts/${CONTRACT_TEMPLATE_FILE}`
     ];
 
     for (const url of urls) {
         try {
             const res = await fetch(url);
             if (res.ok) {
-                return await res.arrayBuffer();
+                const buffer = await res.arrayBuffer();
+                if (isPdf(buffer)) return buffer;
+                console.warn(`[ContractService] ${url} is not a PDF, trying next...`);
             }
         } catch {
             console.warn(`[ContractService] Failed to load from ${url}, trying next...`);
         }
     }
 
-    throw new Error('No se pudo cargar la plantilla del contrato base (contrato_base.pdf).');
+    throw new Error('No se pudo cargar la plantilla del contrato base.');
 }
 
 /**
@@ -181,28 +194,28 @@ export async function stampAndUploadContract({
     const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-    // 7. Draw Signature and User Audit Details on the last page (Page 14)
-    // Distributed in two balanced columns directly below legal representatives
-    const col1X = 85.05;  // Aligned with Granja Villa Morales left margin
-    const col2X = 470;    // Aligned with Valle Piggy column
-    const titleY = 320;   // Clean spacing below representatives (which end at Y = 360.76)
+    // 7. Draw Signature and User Audit Details on the last page.
+    // Contrato v3: hoja vertical (595 x 842). Las firmas de los representantes
+    // terminan en Y = 342, así que firma y constancia van apiladas debajo.
+    const marginX = 67;   // Mismo margen izquierdo de las firmas del contrato
+    const titleY = 312;
 
-    // Column 1: EL USUARIO / COMPRADOR
+    // Block 1: EL USUARIO / COMPRADOR
     targetPage.drawText('EL USUARIO / ADQUIRENTE', {
-        x: col1X,
+        x: marginX,
         y: titleY,
         size: 9.5,
         font: helveticaBold,
         color: rgb(0.1, 0.1, 0.1),
     });
 
-    const sigY = 240;
+    const sigY = 252;
     const sigWidth = 145;
     const sigHeight = 48;
 
     // Draw user signature image
     targetPage.drawImage(signatureImage, {
-        x: col1X,
+        x: marginX,
         y: sigY,
         width: sigWidth,
         height: sigHeight,
@@ -210,8 +223,8 @@ export async function stampAndUploadContract({
 
     // Signature underline
     targetPage.drawLine({
-        start: { x: col1X, y: sigY - 2 },
-        end: { x: col1X + 240, y: sigY - 2 },
+        start: { x: marginX, y: sigY - 2 },
+        end: { x: marginX + 240, y: sigY - 2 },
         thickness: 0.75,
         color: rgb(0.7, 0.7, 0.7),
     });
@@ -221,7 +234,7 @@ export async function stampAndUploadContract({
     const lineHeight = 12.5;
 
     targetPage.drawText(`NOMBRE: ${userName.toUpperCase()}`, {
-        x: col1X,
+        x: marginX,
         y: textStartY,
         size: 9.0,
         font: helveticaBold,
@@ -229,7 +242,7 @@ export async function stampAndUploadContract({
     });
 
     targetPage.drawText(`C.C. / DNI: ${userCedula}`, {
-        x: col1X,
+        x: marginX,
         y: textStartY - lineHeight,
         size: 8.5,
         font: helveticaBold,
@@ -237,18 +250,19 @@ export async function stampAndUploadContract({
     });
 
     targetPage.drawText('Aceptación de Términos y Condiciones mediante firma digital', {
-        x: col1X,
+        x: marginX,
         y: textStartY - (lineHeight * 2),
         size: 7.5,
         font: helvetica,
         color: rgb(0.4, 0.4, 0.4),
     });
 
-    // Column 2: Audit & Electronic Verification Box
-    const boxX = col2X - 10;
-    const boxY = textStartY - (lineHeight * 3.2);
-    const boxW = 285;
-    const boxH = 120;
+    // Block 2: Audit & Electronic Verification Box
+    const boxX = marginX;
+    const boxY = 88;
+    const boxW = 461;
+    const boxH = 102;
+    const boxTextX = boxX + 10;
 
     targetPage.drawRectangle({
         x: boxX,
@@ -261,7 +275,7 @@ export async function stampAndUploadContract({
     });
 
     targetPage.drawText('CONSTANCIA DE TRAZABILIDAD ELECTRÓNICA', {
-        x: col2X,
+        x: boxTextX,
         y: boxY + boxH - 18,
         size: 8.0,
         font: helveticaBold,
@@ -272,7 +286,7 @@ export async function stampAndUploadContract({
     const auditLineH = 13;
 
     targetPage.drawText(`Piggy Vinculado: "${piggyName.toUpperCase()}" ($ ${investmentAmount.toLocaleString('es-CO')})`, {
-        x: col2X,
+        x: boxTextX,
         y: auditStartY,
         size: 7.8,
         font: helveticaBold,
@@ -280,7 +294,7 @@ export async function stampAndUploadContract({
     });
 
     targetPage.drawText(`Fecha / Hora: ${nowBogota} (UTC-5)`, {
-        x: col2X,
+        x: boxTextX,
         y: auditStartY - auditLineH,
         size: 7.5,
         font: helvetica,
@@ -288,7 +302,7 @@ export async function stampAndUploadContract({
     });
 
     targetPage.drawText(`Dirección IP: ${ipAddress} (Audit Trail)`, {
-        x: col2X,
+        x: boxTextX,
         y: auditStartY - (auditLineH * 2),
         size: 7.5,
         font: helvetica,
@@ -296,7 +310,7 @@ export async function stampAndUploadContract({
     });
 
     targetPage.drawText(`Hash Integridad: ${transaccionHash}`, {
-        x: col2X,
+        x: boxTextX,
         y: auditStartY - (auditLineH * 3),
         size: 7.5,
         font: helveticaBold,
@@ -304,7 +318,7 @@ export async function stampAndUploadContract({
     });
 
     targetPage.drawText('Validez Legal: Ley 527 de 1999 (Comercio Electrónico)', {
-        x: col2X,
+        x: boxTextX,
         y: auditStartY - (auditLineH * 4),
         size: 7.0,
         font: helvetica,
