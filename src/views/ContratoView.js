@@ -14,7 +14,7 @@ import { openSignatureModal } from '../components/SignatureModal.js';
 import { stampAndUploadContract, preloadPDFLib } from '../services/contractService.js';
 import { formatCOP } from '../services/mockData.js';
 import { getClient, isUsingMockData } from '../services/supabase.js';
-import { CONTRACT_CLAUSES } from '../data/contractClauses.js';
+import { CONTRACT_CLAUSES, CONTRACT_TITLE } from '../data/contractClauses.js';
 
 let currentSignatureDataUrl = null;
 let currentPiggyName = 'Mi Piggy';
@@ -77,11 +77,11 @@ export function renderContratoView() {
                     <span style="font-size:0.8rem; opacity:0.8;">Ley 527 de 1999</span>
                 </div>
                 <h1 class="contrato-hero__title">
-                    CONTRATO MARCO TRIPARTITO DE OPERACIÓN AGROPRODUCTIVA DIGITAL, CUSTODIA, TRAZABILIDAD Y COMERCIALIZACIÓN
+                    ${CONTRACT_TITLE}
                 </h1>
                 <div class="contrato-hero__meta">
                     <div>🐖 <strong>Piggy a vincular:</strong> "${currentPiggyName}"</div>
-                    <div>💰 <strong>Inversión:</strong> ${formatCOP(currentItemPrice)}</div>
+                    <div>💰 <strong>Precio de compra:</strong> ${formatCOP(currentItemPrice)}</div>
                     <div>🏢 <strong>Operador Productivo:</strong> Granja Villa Morales del Valle S.A.S.</div>
                     <div>📱 <strong>Operadora Plataforma:</strong> Valle Piggy S.A.S.</div>
                 </div>
