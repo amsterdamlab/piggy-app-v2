@@ -28,13 +28,18 @@ const COLOMBIAN_BANKS = [
     'Movii',
     'Davivienda',
     'Banco Itaú',
-    'Scotiabank Colpatria',
+    'DaviBank',
     'Banco Popular',
     'Banco de Occidente',
     'Banco AV Villas',
     'Caja Social',
     'Dale (Aval)'
 ];
+
+// Bancos que cambiaron de nombre: los perfiles guardados con el anterior conservan su selección
+const RENAMED_BANKS = {
+    'Scotiabank Colpatria': 'DaviBank'
+};
 
 const ACCOUNT_TYPES = [
     'Cuenta de Ahorros',
@@ -278,8 +283,9 @@ export function openDatosPersonalesSubscreen(profile) {
     const container = document.getElementById('profile-subscreen-container');
     if (!container) return;
 
+    const savedBankName = RENAMED_BANKS[profile.bank_name] || profile.bank_name;
     const bankOptionsHTML = COLOMBIAN_BANKS.map(b => 
-        `<option value="${b}" ${profile.bank_name === b ? 'selected' : ''}>${b}</option>`
+        `<option value="${b}" ${savedBankName === b ? 'selected' : ''}>${b}</option>`
     ).join('');
 
     const accountTypeOptionsHTML = ACCOUNT_TYPES.map(t =>
