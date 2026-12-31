@@ -12,6 +12,7 @@ import { showReferralModal } from './granja/ReferralsModal.js';
 import { generateMockReferralCode } from '../services/referralService.js';
 import { completeMissionOnVisit } from '../services/missionsService.js';
 import { triggerPWAInstall } from '../services/pwaService.js';
+import { CONTRACT_TEMPLATE_URL } from '../services/contractService.js';
 
 // Colombian Banks list
 const COLOMBIAN_BANKS = [
@@ -541,7 +542,7 @@ function openLegalSubscreen() {
                         Contratos y Políticas de<br>Piggy App
                     </h3>
                     <p style="font-size: 0.88rem; color: #64748b; text-align: center; line-height: 1.5; margin: 0 0 20px 0;">
-                        Consulta de forma transparente nuestras condiciones de uso y la política de tratamiento de tus datos personales.
+                        Consulta de forma transparente nuestras condiciones de uso, la política de tratamiento de tus datos personales y el contrato de compra.
                     </p>
 
                     <div style="display: flex; flex-direction: column; gap: 14px;">
@@ -584,6 +585,27 @@ function openLegalSubscreen() {
                             text-align: left;
                         ">
                             <span style="flex:1;">Ver Política de Tratamiento de Datos Personales (Habeas Data)</span>
+                            <span style="font-size:16px; flex-shrink:0;">↗</span>
+                        </a>
+
+                        <a href="${CONTRACT_TEMPLATE_URL}" target="_blank" class="btn btn--block" style="
+                            background: #f8fafc;
+                            color: #1e293b;
+                            border: 1px solid #cbd5e1;
+                            border-radius: 14px;
+                            font-weight: 700;
+                            font-size: 0.84rem;
+                            line-height: 1.35;
+                            padding: 14px 16px;
+                            text-decoration: none;
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                            gap: 10px;
+                            white-space: normal;
+                            text-align: left;
+                        ">
+                            <span style="flex:1;">Ver Contrato de Compra que firmas al adquirir tu Piggy</span>
                             <span style="font-size:16px; flex-shrink:0;">↗</span>
                         </a>
                     </div>

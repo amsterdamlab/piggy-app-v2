@@ -102,6 +102,9 @@ export function generateTransactionHash(userId = 'USR', piggyName = 'PGY') {
  */
 const CONTRACT_TEMPLATE_FILE = 'contrato_base_v3.pdf';
 
+/** Ruta pública de la plantilla vigente (la que firma el comprador). */
+export const CONTRACT_TEMPLATE_URL = `/contracts/${CONTRACT_TEMPLATE_FILE}`;
+
 /** Vercel responde index.html (200) si el archivo no existe: validar la cabecera. */
 function isPdf(buffer) {
     return new TextDecoder().decode(buffer.slice(0, 5)) === '%PDF-';
@@ -113,7 +116,7 @@ function isPdf(buffer) {
  */
 export async function loadBasePdfBytes() {
     const urls = [
-        `/contracts/${CONTRACT_TEMPLATE_FILE}`,
+        CONTRACT_TEMPLATE_URL,
         `./contracts/${CONTRACT_TEMPLATE_FILE}`,
         `https://raw.githubusercontent.com/amsterdamlab/piggy-app-v2/main/public/contracts/${CONTRACT_TEMPLATE_FILE}`
     ];
