@@ -49,6 +49,46 @@
     margin-bottom: var(--space-xs);
 }
 
+.piggy-detail__code,
+.piggy-detail__contract-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 4px 0 6px;
+    border-radius: 9999px;
+    font-weight: 700;
+}
+
+.piggy-detail__code {
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    letter-spacing: 0.3px;
+    background: #FFF0F5;
+    color: #E91E63;
+}
+
+.piggy-detail__contract-btn {
+    min-height: 44px;
+    padding: 10px 22px;
+    font-size: 0.95rem;
+    text-decoration: none;
+    background: #FFF0F5;
+    border: 1.5px solid #FF85B3;
+    color: #8A0B52;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.piggy-detail__contract-btn:hover,
+.piggy-detail__contract-btn:focus-visible {
+    background: #FF85B3;
+    color: #5E0738;
+}
+
+.piggy-detail__contract-btn:active {
+    transform: scale(0.97);
+}
+
 .piggy-detail__progress-card {
     padding: var(--space-lg);
 }

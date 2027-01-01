@@ -36,6 +36,38 @@ export function renderPiggyDetailView() {
 }
 
 /**
+ * Enlace seguro al contrato firmado (Drive o Supabase), o null si el Piggy no tiene.
+ */
+function getSignedContractUrl(piggy) {
+  try {
+    const url = new URL(piggy.contract_url);
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Botón "Ver contrato" bajo el nombre; sin contrato firmado se muestra el radicado.
+ */
+function renderHeroContractAction(piggy) {
+  const contractUrl = getSignedContractUrl(piggy);
+  if (!contractUrl) {
+    return `
+            <span class="piggy-detail__code">
+              ${renderIcon('tag', '', '14')}
+              <span>${piggy.displayCode || piggy.contract_code || '#000000'}</span>
+            </span>`;
+  }
+
+  return `
+            <a class="piggy-detail__contract-btn" href="${contractUrl}" target="_blank" rel="noopener noreferrer">
+              ${renderIcon('documentText', '', '18')}
+              <span>Ver contrato</span>
+            </a>`;
+}
+
+/**
  * Load and render piggy details.
  */
 async function loadPiggyDetail(piggyId) {
@@ -83,12 +115,7 @@ async function loadPiggyDetail(piggyId) {
               <img src="${piggy.imageUrl}" alt="${piggy.name}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.onerror=null;this.src='pig2.jpg'" />
             </div>
             <h2 class="piggy-detail__name">${piggy.name}</h2>
-            <div style="display: flex; align-items: center; justify-content: center; margin-top: 4px; margin-bottom: 6px;">
-              <span class="badge badge--primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.85rem; padding: 6px 14px; letter-spacing: 0.3px; background: #FCE4EC; color: #E91E63; border-radius: 9999px;">
-                <span style="display: inline-flex; align-items: center; color: currentColor;">${renderIcon('tag', '', '14')}</span>
-                <span>${piggy.displayCode || piggy.contract_code || '#000000'}</span>
-              </span>
-            </div>
+            ${renderHeroContractAction(piggy)}
           </div>
 
           <!-- Progress section -->
